@@ -1,3 +1,4 @@
+#include "arcade_pad.hpp"
 #include <cmath>
 #include <algorithm>
 #include <cstdio>
@@ -195,28 +196,48 @@ void label(string s,int y,int size,int color,int center=225){
         x+=4*size;
     }
 }
+ArcadePad pad;
+ArcadeTouches gestures{};
+const ArcadeButton buttons[]={{404,43,23,ArcadePad::Exit},{43,43,22,AR_PAUSE},{355,792,48,AR_FIRE}};
+
+void paint(int x,int y,int w,int h,int radius,int color){
+    if(!radius){rect(x,y,w,h,color);return;}
+    Point center={float(x+radius),float(y+radius),0};
+    Point last={float(x+w),center.y,0};
+    for(int i=1;i<=40;i++){
+        float a=i*6.2831853f/40;
+        Point next={center.x+radius*cos(a),center.y+radius*sin(a),0};
+        face(center,last,next,center,color);
+        last=next;
+    }
+}
+
+void steer(int bits){
+    if(bits & (AR_LEFT|AR_RIGHT))game.move(bits&AR_LEFT?-1:1,0);
+    else if(bits & (AR_UP|AR_DOWN|AR_FIRE))game.move(0,bits&AR_DOWN?-1:1);
+}
+
 int best=0;
 void hud(){
     const int navy=0x102e43, lime=0xcaff68;
     rect(0,0,450,86,navy);
-    label(to_string(game.score()),24,8,0xffffff,72);
+    label(to_string(game.score()),28,6,0xffffff,126);
     label("RECORD",17,3,0x86cddd);
     label(to_string(best),40,5,lime);
     for(int i=0;i<3;i++){
-        int x=303+i*24,c=i<game.lives?0xff6480:0x355266;
+        int x=294+i*24,c=i<game.lives?0xff6480:0x355266;
         rect(x,38,19,9,c);rect(x+5,47,9,5,c);
         rect(x,34,7,5,c);rect(x+12,34,7,5,c);
     }
-    for(int x:{399,412})rect(x,31,7,26,0xffffff);
+    for(int x:{33,46})rect(x,31,7,26,0xffffff);
+    pad.draw(paint,buttons[0]);
+    const auto& b=buttons[2];
+    paint(b.x-b.r,b.y-b.r,2*b.r,2*b.r,b.r,pad.held&AR_FIRE?0x37cbaa:navy);
+    label("SAUT",b.y-10,4,0xffffff,b.x);
     if(game.paused || !game.lives || !game.started){
         rect(27,156,396,120,navy);
         label(game.paused?"PAUSE":game.lives?"RAINETTE":"PERDU",174,10,lime);
         label(game.paused?"TOUCHE POUR REPRENDRE":game.lives?"CAPTURE LES LUCIOLES":"TOUCHE POUR REJOUER",242,4,0xffffff);
-    }
-    if(!game.started){
-        rect(20,758,410,96,navy);
-        label("TOUCHE POUR AVANCER",777,5,lime);
-        label("GLISSE POUR DIRIGER",820,4,0xffffff);
     }
     if(game.flash>0 && game.lives)label("OUPS",380,9,navy);
 }
@@ -260,8 +281,9 @@ int main(int argc,char** argv){
     char* path=SDL_GetPrefPath("rainette","rainette");
     string file=string(path?path:"")+"best";SDL_free(path);
     if(FILE* f=fopen(file.c_str(),"r")){if(fscanf(f,"%d",&best)!=1)best=0;fclose(f);}
-    float sx=0,sy=0;
-    bool running=true,down=false,hidden=false;
+    pad.place(100,792,73);
+    Uint32 nextStep=0;
+    bool running=true,hidden=false;
     Uint32 last=SDL_GetTicks();
     while(running){
         int w,h;SDL_GetWindowSize(win,&w,&h);
@@ -271,7 +293,7 @@ int main(int argc,char** argv){
             if(e.type==SDL_WINDOWEVENT){
                 int type=e.window.event;
                 if(type==SDL_WINDOWEVENT_FOCUS_LOST || type==SDL_WINDOWEVENT_HIDDEN){
-                    down=false;game.paused=game.started && game.lives;
+                    pad.cancel();arcade_cancel(&gestures);game.paused=game.started && game.lives;
                     hidden=true;
                 }
                 if(type==SDL_WINDOWEVENT_FOCUS_GAINED || type==SDL_WINDOWEVENT_SHOWN)hidden=false;
@@ -284,25 +306,45 @@ int main(int argc,char** argv){
                 case SDLK_LEFT:game.move(-1,0);break;
                 case SDLK_RIGHT:game.move(1,0);break;
             }
-            bool touch=e.type==SDL_FINGERDOWN || e.type==SDL_FINGERUP;
-            if(touch || ((e.type==SDL_MOUSEBUTTONDOWN || e.type==SDL_MOUSEBUTTONUP) && e.button.which!=SDL_TOUCH_MOUSEID)){
-                float x=450*(touch?e.tfinger.x:float(e.button.x)/w);
-                float y=900*(touch?e.tfinger.y:float(e.button.y)/h);
-                if(e.type==SDL_FINGERDOWN || e.type==SDL_MOUSEBUTTONDOWN){sx=x;sy=y;down=true;}
-                else if(down){
-                    down=false;
-                    float dx=x-sx,dy=y-sy;
-                    if(game.paused)game.paused=false;
-                    else if(sx>376 && sy<90 && game.lives)game.paused=true;
-                    else if(abs(dx)>22 && abs(dx)>abs(dy))game.move(dx>0?1:-1,0);
-                    else game.move(0,dy>22?-1:1);
-                }
+            bool touch=e.type==SDL_FINGERDOWN || e.type==SDL_FINGERUP || e.type==SDL_FINGERMOTION;
+            bool mouse=(e.type==SDL_MOUSEBUTTONDOWN || e.type==SDL_MOUSEBUTTONUP) && e.button.which!=SDL_TOUCH_MOUSEID;
+            bool motion=e.type==SDL_MOUSEMOTION && e.motion.which!=SDL_TOUCH_MOUSEID;
+            if(!touch && !mouse && !motion)continue;
+            int64_t id=touch?e.tfinger.fingerId:-1;
+            int x=450*(touch?e.tfinger.x:float(motion?e.motion.x:e.button.x)/max(1,w));
+            int y=900*(touch?e.tfinger.y:float(motion?e.motion.y:e.button.y)/max(1,h));
+            if(e.type==SDL_FINGERDOWN || e.type==SDL_MOUSEBUTTONDOWN){
+                if(!pad.down(id,x,y,SDL_GetTicks(),buttons,3))
+                    arcade_down(&gestures,id,x,y,SDL_GetTicks());
+            }else if(motion || e.type==SDL_FINGERMOTION){
+                pad.motion(id,x,y);
+            }else if(!pad.up(id)){
+                auto f=arcade_find(&gestures,id);
+                if(!f)continue;
+                int dx=x-f->cx,dy=y-f->cy;
+                arcade_up(&gestures,id);
+                if(game.paused)game.paused=false;
+                else if(abs(dx)>22 && abs(dx)>abs(dy))game.move(dx>0?1:-1,0);
+                else game.move(0,dy>22?-1:1);
+            }
+            int pressed=pad.pressed;
+            pad.pressed=0;
+            if(pressed & ArcadePad::Exit)running=false;
+            else if(pressed & AR_PAUSE)game.paused=!game.paused;
+            else if(pressed){
+                if(game.paused)game.paused=false;
+                else steer(pad.held);
+                nextStep=SDL_GetTicks()+300;
             }
         }
         if(hidden && !preview){SDL_Delay(80);last=SDL_GetTicks();continue;}
         Uint32 now=SDL_GetTicks();
         float dt=min(.08f,(now-last)*.001f);last=now;
         while(dt>0){game.tick(min(dt,.008f));dt-=.008f;}
+        if(pad.held && game.lives && !game.paused && SDL_TICKS_PASSED(now,nextStep)){
+            steer(pad.held);
+            nextStep=now+195;
+        }
         if(game.score()>best){
             best=game.score();
             if(FILE* f=fopen(file.c_str(),"w")){fprintf(f,"%d",best);fclose(f);}

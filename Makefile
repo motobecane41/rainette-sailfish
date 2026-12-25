@@ -1,4 +1,4 @@
-rainette: main.cpp
+rainette: main.cpp arcade.h arcade_pad.hpp
 	$(CXX) $(CFLAGS) -std=c++14 -Wall main.cpp -o $@ -lSDL2 -lGLESv2 -lm
 clean:
 	rm -f rainette

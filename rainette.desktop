@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rainette
+Comment=Traverse les rapides et capture les lucioles
+Icon=rainette
+Exec=/usr/bin/rainette
+Categories=Game;
+
+[X-Sailjail]
+Sandboxing=Disabled

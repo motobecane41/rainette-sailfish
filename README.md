@@ -1,31 +1,25 @@
 # Rainette
 
-Jeu d'arcade en portrait pour Sailfish OS, écrit en C++14 avec SDL2 et OpenGL ES 2.
+Cross roads and rivers, dodge trains and catch fireflies in this portrait
+arcade game for Sailfish OS. Install Rainette from the Arcade carousel.
+The game stays off the Sailfish home grid.
 
-Utilise le joystick à gauche ou le bouton SAUT pour avancer. Sur le terrain, touche pour avancer ou glisse dans la direction voulue.
-La pause est en haut à gauche. La croix en haut à droite quitte le jeu et revient à Arcade si tu as lancé Rainette depuis Arcade.
-Sur la rivière, vise un tronc et saute avant de dériver hors du cadre.
-Les feux clignotent à l'approche du train. Chaque nouvelle rangée vaut un point.
-Atterrir au centre d'une nouvelle berge rapporte cinq points de bonus.
-Tu as trois vies et tu repars de la dernière berge atteinte.
+Use the stick to move or tap **SAUT** to jump forward. You can also tap
+or swipe on the playfield. Aim for logs on the river and watch for flashing
+lights before a train arrives. Each new row earns a point. Landing in the
+middle of a new bank earns five extra points. You have three lives.
 
-Le bouton en haut à droite met le jeu en pause. Touche pour reprendre ou relancer
-après la dernière vie. Au clavier, utilise les flèches, Espace et Échap.
+Tap the upper-right button to pause and tap the playfield to resume or
+restart. The red × at the top left exits the game. Change the control size,
+stick dead zone and button touch radius in Arcade and restart Rainette.
+Keyboard controls use the arrow keys, Space and Escape.
 
-## Compilation
+## Build
 
-- `make test` vérifie les règles sans écran.
-- `make` compile avec les en-têtes SDL2 et GLES2.
-- `sfdk build` produit le paquet dans RPMS pour la cible configurée.
+- Run `make test` to check the game rules without a display.
+- Run `make` with SDL2 and GLES2 development headers installed.
+- Run `sfdk -c no-fix-version build` to create the Sailfish RPM.
 
-## Installation avec Arcade
+## License
 
-Dans **Gérer les apps → Ajouter une app**, saisis `motobecane41/rainette-sailfish`.
-Touche **Rechercher les jeux**, sélectionne **Rainette**, puis touche **Installer**.
-La version 1.0-2 cible Sailfish OS 5.1 sur aarch64.
-
-<img src="apercu.png" width="270" alt="Rainette sur la berge face à la route et à la rivière">
-
-## Licence
-
-GPL version 3 ou ultérieure. Voir [LICENSE](LICENSE).
+GPL version 3 or later. See [LICENSE](LICENSE).

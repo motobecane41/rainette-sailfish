@@ -1,7 +1,7 @@
 Name:       rainette
 Summary:    Endless river crossing
 Version:    1.0
-Release:    2
+Release:    3
 License:    GPLv3+
 Source0:    %{name}-%{version}.tar.bz2
 BuildRequires:  pkgconfig(sdl2)

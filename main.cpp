@@ -1,4 +1,5 @@
 #include "arcade_pad.hpp"
+#include "arcade_ui.h"
 #include <cmath>
 #include <algorithm>
 #include <cstdio>
@@ -198,7 +199,7 @@ void label(string s,int y,int size,int color,int center=225){
 }
 ArcadePad pad;
 ArcadeTouches gestures{};
-const ArcadeButton buttons[]={{404,43,23,ArcadePad::Exit},{43,43,22,AR_PAUSE},{355,792,48,AR_FIRE}};
+ArcadeButton buttons[3];
 
 void paint(int x,int y,int w,int h,int radius,int color){
     if(!radius){rect(x,y,w,h,color);return;}
@@ -229,11 +230,14 @@ void hud(){
         rect(x,38,19,9,c);rect(x+5,47,9,5,c);
         rect(x,34,7,5,c);rect(x+12,34,7,5,c);
     }
-    for(int x:{33,46})rect(x,31,7,26,0xffffff);
+    const auto& pause=buttons[1];
+    const int u=pause.r/4;
+    paint(pause.x-pause.r,pause.y-pause.r,2*pause.r,2*pause.r,pause.r,0x307195);
+    for(int x:{pause.x-2*u,pause.x+u})rect(x,pause.y-2*u,u,4*u,0xffffff);
     pad.draw(paint,buttons[0]);
     const auto& b=buttons[2];
     paint(b.x-b.r,b.y-b.r,2*b.r,2*b.r,b.r,pad.held&AR_FIRE?0x37cbaa:navy);
-    label("SAUT",b.y-10,4,0xffffff,b.x);
+    label("SAUT",b.y-arcade_scaled(4)*2,arcade_scaled(4),0xffffff,b.x);
     if(game.paused || !game.lives || !game.started){
         rect(27,156,396,120,navy);
         label(game.paused?"PAUSE":game.lives?"RAINETTE":"PERDU",174,10,lime);
@@ -281,7 +285,13 @@ int main(int argc,char** argv){
     char* path=SDL_GetPrefPath("rainette","rainette");
     string file=string(path?path:"")+"best";SDL_free(path);
     if(FILE* f=fopen(file.c_str(),"r")){if(fscanf(f,"%d",&best)!=1)best=0;fclose(f);}
-    pad.place(100,792,73);
+    const int radius=arcade_scaled(73);
+    const int margin=radius+27;
+    pad.place(margin,900-margin,radius);
+    buttons[0]=arcade_close(450,900);
+    buttons[0].action=ArcadePad::Exit;
+    buttons[1]={450-buttons[0].x,buttons[0].y,buttons[0].r,AR_PAUSE};
+    buttons[2]={450-arcade_scaled(48)-34,900-margin,arcade_scaled(48),AR_FIRE};
     Uint32 nextStep=0;
     bool running=true,hidden=false;
     Uint32 last=SDL_GetTicks();
